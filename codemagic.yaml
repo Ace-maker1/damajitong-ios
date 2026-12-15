@@ -6,9 +6,6 @@ workflows:
     integrations:
       app_store_connect: codemagic
     environment:
-      ios_signing:
-        distribution_type: app_store
-        bundle_identifier: com.damajitong.app
       node: 20
       xcode: latest
       cocoapods: default
@@ -52,6 +49,11 @@ workflows:
 
       - name: Set up code signing settings on Xcode project
         script: |
+          keychain initialize
+          app-store-connect fetch-signing-files "com.damajitong.app" \
+            --type IOS_APP_STORE \
+            --create
+          keychain add-certificates
           xcode-project use-profiles --project /tmp/capacitor-ios/ios/App/App.xcodeproj
 
       - name: Build ipa for distribution
