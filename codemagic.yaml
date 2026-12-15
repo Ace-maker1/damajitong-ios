@@ -9,29 +9,56 @@ workflows:
       ios_signing:
         distribution_type: app_store
         bundle_identifier: com.damajitong.app
-      vars:
-        XCODE_WORKSPACE: "src/大马吉通.xcworkspace"
-        XCODE_SCHEME: "大马吉通"
-        APP_STORE_APPLE_ID: 替换为你的App数字ID
+      node: 20
       xcode: latest
       cocoapods: default
     scripts:
-      - name: Install CocoaPods dependencies
+      - name: Initialize Capacitor iOS project for DamaJitong
         script: |
-          cd src
-          pod install
+          mkdir -p /tmp/capacitor-ios
+          cd /tmp/capacitor-ios
+          npm init -y
+          npm install @capacitor/core @capacitor/cli @capacitor/ios
+          npx cap init "大马吉通 DamaJitong" "com.damajitong.app" --web-dir=www
+          mkdir -p www
+          cat <<EOF > www/index.html
+          <!DOCTYPE html>
+          <html>
+          <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+            <title>大马吉通 DamaJitong</title>
+            <style>html,body,iframe{margin:0;padding:0;width:100%;height:100%;border:0;}</style>
+          </head>
+          <body>
+            <iframe src="https://damajitong.com" allow="geolocation; camera; microphone"></iframe>
+          </body>
+          </html>
+          EOF
+          cat <<EOF > capacitor.config.json
+          {
+            "appId": "com.damajitong.app",
+            "appName": "大马吉通 DamaJitong",
+            "webDir": "www",
+            "server": {
+              "url": "https://damajitong.com",
+              "cleartext": false
+            }
+          }
+          EOF
+          npx cap add ios || true
+          sed -i '' -E "s/platform :ios, '[0-9]+\.[0-9]+'/platform :ios, '15.0'/g" ios/App/Podfile
+          npx cap sync ios
+
       - name: Set up code signing settings on Xcode project
         script: |
-          xcode-project use-profiles
-      - name: Increment build number
-        script: |
-          cd src
-          agvtool new-version -all $(($(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID") + 1))
+          xcode-project use-profiles --project /tmp/capacitor-ios/ios/App/App.xcodeproj
+
       - name: Build ipa for distribution
         script: |
           xcode-project build-ipa \
-            --workspace "$CM_BUILD_DIR/$XCODE_WORKSPACE" \
-            --scheme "$XCODE_SCHEME"
+            --workspace "/tmp/capacitor-ios/ios/App/App.xcworkspace" \
+            --scheme "App"
     artifacts:
       - build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log
