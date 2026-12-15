@@ -54,8 +54,8 @@ jobs:
             }
           }
           EOF
-          npx cap add ios --no-install
-          sed -i '' -E "s/platform :ios, '[0-9]+\.[0-9]+'/platform :ios, '15.0'/g" ios/App/Podfile || true
+          npx cap add ios || true
+          sed -i '' -E "s/platform :ios, '[0-9]+\.[0-9]+'/platform :ios, '15.0'/g" ios/App/Podfile
           npx cap sync ios
 
       - name: Create API Key file
